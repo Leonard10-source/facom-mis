@@ -105,4 +105,4 @@ jobs:
         run: docker build -f docker/Dockerfile.app -t facom-mis-app:ci .
 
       - name: Build nginx image
-        run: docker build -f docker/Dockerfile.nginx -t facom-mis-nginx:ci .
+        run: docker build -f docker/Dockerfile.nginx --build-arg APP_IMAGE=facom-mis-app:ci -t facom-mis-nginx:ci .

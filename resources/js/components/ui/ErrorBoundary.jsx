@@ -1,5 +1,10 @@
 import { Component } from 'react';
 
+function isStaleAssetError(error) {
+    const message = error?.message || '';
+    return /Unable to preload CSS|Failed to fetch dynamically imported module|Loading CSS chunk|Loading chunk .* failed/i.test(message);
+}
+
 export class ErrorBoundary extends Component {
     constructor(props) {
         super(props);
@@ -8,6 +13,21 @@ export class ErrorBoundary extends Component {
 
     static getDerivedStateFromError(error) {
         return { error };
+    }
+
+    componentDidCatch(error) {
+        if (typeof window === 'undefined' || !isStaleAssetError(error)) {
+            return;
+        }
+
+        const key = 'facom_asset_reload';
+        const lastReload = Number(sessionStorage.getItem(key) || 0);
+        if (Date.now() - lastReload < 15000) {
+            return;
+        }
+
+        sessionStorage.setItem(key, String(Date.now()));
+        window.location.reload();
     }
 
     render() {
