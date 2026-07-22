@@ -1,0 +1,96 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.app
+    image: facom-mis-app:local
+    env_file:
+      - .env
+    environment:
+      APP_ENV: ${APP_ENV:-local}
+      DB_HOST: mysql
+      DB_PORT: 3306
+      REDIS_HOST: redis
+      CACHE_STORE: redis
+      QUEUE_CONNECTION: redis
+      SESSION_DRIVER: redis
+    volumes:
+      - facom_storage:/var/www/html/storage
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
+  nginx:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.nginx
+    image: facom-mis-nginx:local
+    ports:
+      - "${APP_HTTP_PORT:-8080}:80"
+    volumes:
+      - facom_storage:/var/www/html/storage:ro
+    depends_on:
+      - app
+
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE:-facom_mis}
+      MYSQL_USER: ${DB_USERNAME:-facom_mis}
+      MYSQL_PASSWORD: ${DB_PASSWORD:-facom_secret}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-root_secret}
+    ports:
+      - "${DB_FORWARD_PORT:-3307}:3306"
+    volumes:
+      - facom_mysql:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-p${DB_ROOT_PASSWORD:-root_secret}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - facom_redis:/data
+
+  queue:
+    image: facom-mis-app:local
+    env_file:
+      - .env
+    environment:
+      DB_HOST: mysql
+      REDIS_HOST: redis
+      CACHE_STORE: redis
+      QUEUE_CONNECTION: redis
+      SESSION_DRIVER: redis
+    command: ["php", "artisan", "queue:work", "redis", "--queue=default,notifications,exports", "--sleep=3", "--tries=3", "--timeout=120"]
+    volumes:
+      - facom_storage:/var/www/html/storage
+    depends_on:
+      - app
+      - redis
+
+  scheduler:
+    image: facom-mis-app:local
+    env_file:
+      - .env
+    environment:
+      DB_HOST: mysql
+      REDIS_HOST: redis
+      CACHE_STORE: redis
+      QUEUE_CONNECTION: redis
+      SESSION_DRIVER: redis
+    command: ["php", "artisan", "schedule:work"]
+    volumes:
+      - facom_storage:/var/www/html/storage
+    depends_on:
+      - app
+
+volumes:
+  facom_mysql:
+  facom_redis:
+  facom_storage:
