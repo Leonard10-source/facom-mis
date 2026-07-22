@@ -44,7 +44,7 @@ return new class extends Migration
 
         Schema::create('feedback_assignments', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('community_feedback_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('community_feedback_id')->constrained('community_feedback')->cascadeOnDelete();
             $table->foreignId('assigned_to')->nullable()->constrained('users')->nullOnDelete();
             $table->foreignId('assigned_by')->nullable()->constrained('users')->nullOnDelete();
             $table->text('notes')->nullable();
@@ -57,7 +57,7 @@ return new class extends Migration
 
         Schema::create('feedback_resolutions', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('community_feedback_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('community_feedback_id')->constrained('community_feedback')->cascadeOnDelete();
             $table->foreignId('resolved_by')->nullable()->constrained('users')->nullOnDelete();
             $table->string('resolution_type', 80)->default('resolved');
             $table->text('resolution_summary');
