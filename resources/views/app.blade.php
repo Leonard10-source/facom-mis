@@ -7,7 +7,8 @@
         <title>FACOM MIS</title>
         <link rel="icon" type="image/jpeg" href="{{ asset('brand/logo_facom.jpeg') }}">
         <link rel="apple-touch-icon" href="{{ asset('brand/logo_facom.jpeg') }}">
-        @vite(['resources/css/app.css', 'resources/js/main.jsx'])
+        {{-- CSS is imported from main.jsx; listing it here too makes Vite preload the same file twice. --}}
+        @vite(['resources/js/main.jsx'])
     </head>
     <body>
         <div id="root"></div>

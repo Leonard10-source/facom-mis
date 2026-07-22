@@ -26,6 +26,8 @@ services:
     build:
       context: .
       dockerfile: docker/Dockerfile.nginx
+      args:
+        APP_IMAGE: facom-mis-app:local
     image: facom-mis-nginx:local
     ports:
       - "${APP_HTTP_PORT:-8080}:80"
